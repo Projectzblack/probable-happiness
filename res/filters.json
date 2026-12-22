@@ -1,0 +1,124 @@
+[
+	{
+		"id": "sort",
+		"type": "sort",
+		"title": "Sort",
+		"canAscend": false,
+		"options": [
+			"人気順",
+			"更新順",
+			"A → Z"
+		],
+		"default": {
+			"index": 0,
+			"ascending": false
+		}
+	},
+	{
+		"id": "status",
+		"type": "select",
+		"title": "Status",
+		"options": [
+			"Any",
+			"Ongoing",
+			"Completed"
+		],
+		"ids": [
+			"any",
+			"ongoing",
+			"finished"
+		]
+	},
+	{
+		"id": "original",
+		"type": "select",
+		"title": "Original",
+		"options": [
+			"Any",
+			"Original Works",
+			"Adaptations"
+		],
+		"ids": [
+			"any",
+			"original",
+			"adaptation"
+		]
+	},
+	{
+		"id": "label",
+		"type": "multi-select",
+		"title": "Label",
+		"canExclude": true,
+		"options": [
+			"FLOS COMIC",
+			"for girls",
+			"アライブ＋",
+			"ドラゴンエイジ",
+			"コミックグロウル",
+			"カドコミオリジナル"
+		],
+		"ids": [
+			"FLOS COMIC",
+			"for girls",
+			"アライブ＋",
+			"ドラゴンエイジ",
+			"コミックグロウル",
+			"カドコミオリジナル"
+		]
+	},
+	{
+		"id": "genre",
+		"type": "multi-select",
+		"title": "Genre",
+		"isGenre": true,
+		"canExclude": true,
+		"usesTagStyle": true,
+		"options": [
+			"少年",
+			"少女",
+			"青年",
+			"女性",
+			"ファンタジー",
+			"ラブコメ",
+			"異世界",
+			"転生"
+		],
+		"ids": [
+			"少年",
+			"少女",
+			"青年",
+			"女性",
+			"ファンタジー",
+			"ラブコメ",
+			"異世界",
+			"転生"
+		]
+	},
+	{
+		"id": "tag",
+		"type": "multi-select",
+		"title": "Tag",
+		"canExclude": true,
+		"usesTagStyle": true,
+		"options": [
+			"異世界",
+			"転生",
+			"なろう",
+			"コミカライズ",
+			"ファンタジー",
+			"ラブコメ",
+			"夫婦",
+			"ビーズログ文庫"
+		],
+		"ids": [
+			"異世界",
+			"転生",
+			"なろう",
+			"コミカライズ",
+			"ファンタジー",
+			"ラブコメ",
+			"夫婦",
+			"ビーズログ文庫"
+		]
+	}
+]

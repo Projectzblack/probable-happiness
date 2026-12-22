@@ -1,0 +1,57 @@
+[
+	{
+		"type": "group",
+		"title": "Display",
+		"items": [
+			{
+				"type": "switch",
+				"key": "hide_locked",
+				"title": "Hide Unavailable Chapters",
+				"default": false,
+				"refreshes": [
+					"content"
+				]
+			},
+			{
+				"type": "switch",
+				"key": "show_tags_in_manga_page",
+				"title": "Show Tags in Manga Page",
+				"default": true,
+				"refreshes": [
+					"content"
+				]
+			},
+			{
+				"type": "switch",
+				"key": "hide_nsfw",
+				"title": "Hide NSFW Content",
+				"default": false,
+				"refreshes": [
+					"content",
+					"listings"
+				]
+			}
+		],
+		"footer": "Locked chapters are marked with 🔒 and can be hidden from the chapter list."
+	},
+	{
+		"type": "group",
+		"title": "About",
+		"items": [
+			{
+				"type": "button",
+				"key": "resetFilters",
+				"title": "Reset Filters",
+				"confirmTitle": "Reset Filters",
+				"confirmText": "Are you sure you want to reset all filters?",
+				"destructive": true,
+				"notification": "resetFilters",
+				"refreshes": [
+					"content",
+					"listings"
+				]
+			}
+		],
+		"footer": "KadoComi source for Aidoku. Ported from Keiyoshi's Mihon extension."
+	}
+]
