@@ -71,7 +71,9 @@ impl SeriesResult {
 			tags.extend(label_names.iter().cloned());
 		}
 		if let Some(label_name) = &self.label_info.as_ref().and_then(|l| l.name.as_deref()) {
-			tags.push(label_name.to_string());
+			if !tags.iter().any(|t| t == label_name) {
+				tags.push(label_name.to_string());
+			}
 		}
 		let tags = if tags.is_empty() { None } else { Some(tags) };
 		let status = match self.serialization_status.as_deref().unwrap_or("").to_lowercase().as_str() {
@@ -174,10 +176,25 @@ impl Work {
 			tags.push(g.name.clone());
 		}
 		if let Some(sg) = &self.sub_genre {
-			tags.push(sg.name.clone());
+			if !tags.iter().any(|t| *t == sg.name) {
+				tags.push(sg.name.clone());
+			}
 		}
 		if let Some(ts) = &self.tags {
-			tags.extend(ts.iter().map(|t| t.name.clone()));
+			for t in ts {
+				if !tags.iter().any(|existing| *existing == t.name) {
+					tags.push(t.name.clone());
+				}
+			}
+		}
+		if let Some(labels) = &self.labels {
+			for label in labels {
+				if let Some(name) = &label.name {
+					if !tags.iter().any(|existing| *existing == *name) {
+						tags.push(name.clone());
+					}
+				}
+			}
 		}
 		let tags = if tags.is_empty() { None } else { Some(tags) };
 		let status = match self.serialization_status.as_deref().unwrap_or("").to_lowercase().as_str() {
