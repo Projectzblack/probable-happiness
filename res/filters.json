@@ -7,7 +7,6 @@
 		"options": [
 			"人気順",
 			"更新順",
-			"A → Z",
 			"関連順"
 		],
 		"default": {
@@ -43,28 +42,6 @@
 			"any",
 			"original",
 			"adaptation"
-		]
-	},
-	{
-		"id": "label",
-		"type": "multi-select",
-		"title": "Label",
-		"canExclude": true,
-		"options": [
-			"FLOS COMIC",
-			"for girls",
-			"アライブ＋",
-			"ドラゴンエイジ",
-			"コミックグロウル",
-			"カドコミオリジナル"
-		],
-		"ids": [
-			"FLOS COMIC",
-			"for girls",
-			"アライブ＋",
-			"ドラゴンエイジ",
-			"コミックグロウル",
-			"カドコミオリジナル"
 		]
 	}
 ]

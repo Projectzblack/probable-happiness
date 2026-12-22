@@ -64,7 +64,6 @@ impl Source for KadoComi {
 			.unwrap_or(0);
 		let sort_by = match sort_index {
 			1 => "update",
-			2 => "alpha",
 			_ => "popularity",
 		};
 
@@ -79,17 +78,6 @@ impl Source for KadoComi {
 			}
 			_ => None,
 		});
-		let filter_labels: Vec<&str> = filters
-			.iter()
-			.filter_map(|f| match f {
-				FilterValue::MultiSelect { id, included, .. } if id == "label" => {
-					Some(included.as_slice())
-				}
-				_ => None,
-			})
-			.flatten()
-			.map(|s| s.as_str())
-			.collect();
 
 		let offset = (page - 1) * PAGE_LIMIT;
 		let query_str = query.as_deref().unwrap_or("");
@@ -124,20 +112,6 @@ impl Source for KadoComi {
 				// Original filter.
 				if let Some(original) = filter_original {
 					if r.is_original.unwrap_or(false) != original {
-						return false;
-					}
-				}
-				// Label filter.
-				if !filter_labels.is_empty() {
-					let label_names =
-						r.internal.as_ref().and_then(|i| i.label_names.as_deref());
-					let label_info = r.label_info.as_ref().and_then(|l| l.name.as_deref());
-					let has_label = filter_labels.iter().any(|filter_label| {
-						label_names.map_or(false, |names| {
-							names.iter().any(|n| n == *filter_label)
-						}) || label_info.map_or(false, |name| name == *filter_label)
-					});
-					if !has_label {
 						return false;
 					}
 				}
@@ -252,7 +226,7 @@ impl DynamicFilters for KadoComi {
 				id: "sort".into(),
 				title: Some("Sort by".into()),
 				can_ascend: false,
-				options: Vec::from(["人気順".into(), "更新順".into(), "A → Z".into()]),
+				options: Vec::from(["人気順".into(), "更新順".into(), "関連順".into()]),
 				default: Some(aidoku::SortFilterDefault {
 					index: 0,
 					ascending: false,
@@ -277,32 +251,6 @@ impl DynamicFilters for KadoComi {
 				options: Vec::from(["Any".into(), "Original Works".into(), "Adaptations".into()]),
 				ids: Some(Vec::from(["any".into(), "original".into(), "adaptation".into()])),
 				default: Some("any".into()),
-				..Default::default()
-			}),
-			Filter::from(aidoku::MultiSelectFilter {
-				id: "label".into(),
-				title: Some("Label".into()),
-				is_genre: false,
-				can_exclude: true,
-				uses_tag_style: false,
-				options: Vec::from([
-					"FLOS COMIC".into(),
-					"for girls".into(),
-					"アライブ＋".into(),
-					"ドラゴンエイジ".into(),
-					"コミックグロウル".into(),
-					"カドコミオリジナル".into(),
-				]),
-				ids: Some(Vec::from([
-					"FLOS COMIC".into(),
-					"for girls".into(),
-					"アライブ＋".into(),
-					"ドラゴンエイジ".into(),
-					"コミックグロウル".into(),
-					"カドコミオリジナル".into(),
-				])),
-				default_included: None,
-				default_excluded: None,
 				..Default::default()
 			}),
 		]))
