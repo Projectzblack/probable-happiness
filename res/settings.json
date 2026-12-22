@@ -6,17 +6,8 @@
 			{
 				"type": "switch",
 				"key": "hide_locked",
-				"title": "Hide Unavailable Chapters",
+				"title": "非公開チャプターを非表示",
 				"default": false,
-				"refreshes": [
-					"content"
-				]
-			},
-			{
-				"type": "switch",
-				"key": "show_tags_in_manga_page",
-				"title": "Show Tags in Manga Page",
-				"default": true,
 				"refreshes": [
 					"content"
 				]
@@ -24,7 +15,7 @@
 			{
 				"type": "switch",
 				"key": "hide_nsfw",
-				"title": "Hide NSFW Content",
+				"title": "NSFW コンテンツを非表示",
 				"default": false,
 				"refreshes": [
 					"content",
@@ -32,7 +23,7 @@
 				]
 			}
 		],
-		"footer": "Locked chapters are marked with 🔒 and can be hidden from the chapter list."
+		"footer": "ロック済みチャプターはチャプター一覧から非表示になります。"
 	},
 	{
 		"type": "group",
@@ -41,9 +32,9 @@
 			{
 				"type": "button",
 				"key": "resetFilters",
-				"title": "Reset Filters",
-				"confirmTitle": "Reset Filters",
-				"confirmText": "Are you sure you want to reset all filters?",
+				"title": "フィルタをリセット",
+				"confirmTitle": "フィルタをリセット",
+				"confirmText": "すべてのフィルタをリセットしますか？",
 				"destructive": true,
 				"notification": "resetFilters",
 				"refreshes": [

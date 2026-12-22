@@ -4,6 +4,9 @@ mod helpers;
 mod models;
 mod settings;
 
+#[cfg(test)]
+mod test;
+
 use crate::{helpers::*, models::*, settings::*};
 use aidoku::{
 	alloc::{format, string::String, string::ToString, vec::Vec, vec},
@@ -14,10 +17,10 @@ use aidoku::{
 		std::send_partial_result,
 	},
 	prelude::*,
-	Chapter, DeepLinkResult, DeepLinkHandler, DynamicListings, DynamicSettings, FilterValue,
-	Home, HomeComponent, HomeComponentValue, HomeLayout, HomePartialResult, Link, Listing,
-	ListingKind, ListingProvider, Manga, MangaPageResult, MangaStatus, NotificationHandler, Page,
-	PageContent, Result, Setting, Source, ToggleSetting, UpdateStrategy,
+	Chapter, DeepLinkResult, DeepLinkHandler, DynamicListings, DynamicSettings, FilterValue, Home, HomeComponent,
+	HomeComponentValue, HomeLayout, HomePartialResult, Link, Listing, ListingKind, ListingProvider,
+	Manga, MangaPageResult, MangaStatus, NotificationHandler, Page, PageContent, Result, Setting,
+	Source, ToggleSetting, UpdateStrategy,
 };
 
 const BASE_URL: &str = "https://comic-walker.com";
@@ -36,7 +39,6 @@ const ARTIST_ROLES: &[&str] = &["漫画", "作画", "著者"];
 const SECTION_POPULAR: &str = "popular";
 const SECTION_LATEST: &str = "latest";
 const SECTION_ORIGINAL: &str = "original";
-const SECTION_ONGOING: &str = "ongoing";
 const SECTION_COMPLETED: &str = "completed";
 
 struct KadoComi;
@@ -88,33 +90,11 @@ impl Source for KadoComi {
 			.flatten()
 			.map(|s| s.as_str())
 			.collect();
-		let _filter_tags: Vec<&str> = filters
-			.iter()
-			.filter_map(|f| match f {
-				FilterValue::MultiSelect { id, included, .. } if id == "tag" => {
-					Some(included.as_slice())
-				}
-				_ => None,
-			})
-			.flatten()
-			.map(|s| s.as_str())
-			.collect();
-		let _filter_genres: Vec<&str> = filters
-			.iter()
-			.filter_map(|f| match f {
-				FilterValue::MultiSelect { id, included, .. } if id == "genre" => {
-					Some(included.as_slice())
-				}
-				_ => None,
-			})
-			.flatten()
-			.map(|s| s.as_str())
-			.collect();
 
 		let offset = (page - 1) * PAGE_LIMIT;
 		let query_str = query.as_deref().unwrap_or("");
 		// Fetch a larger batch so client-side filtering has enough results.
-		let fetch_limit = 100;
+		let fetch_limit = 200;
 		let url = format!(
 			"{}/search/keywords?keywords={}&limit={}&offset={}&sortBy={}",
 			API_URL,
@@ -165,10 +145,6 @@ impl Source for KadoComi {
 			})
 			.map(|r| r.to_manga(&format!("/detail/{}", r.code)))
 			.collect();
-
-		// Note: tag and genre filters cannot be applied to search results because
-		// the search endpoint does not return tags/genre per item. They are
-		// available on the manga detail page and via home sections.
 
 		let total = response
 			.total
@@ -271,25 +247,16 @@ impl Source for KadoComi {
 impl ListingProvider for KadoComi {
 	fn get_manga_list(&self, listing: Listing, page: i32) -> Result<MangaPageResult> {
 		let offset = (page - 1) * PAGE_LIMIT;
-		let (endpoint, sort_by) = match listing.id.as_str() {
+		let (endpoint, _sort_by) = match listing.id.as_str() {
 			SECTION_POPULAR => ("/ranking", "popularity"),
 			SECTION_LATEST => ("/series/new", "update"),
-			SECTION_ORIGINAL => ("/search/keywords", "popularity"),
-			SECTION_ONGOING => ("/series/new", "update"),
+			SECTION_ORIGINAL => ("/ranking", "popularity"),
 			SECTION_COMPLETED => ("/ranking", "popularity"),
 			_ => bail!("Unknown listing: {}", listing.id),
 		};
 
 		let base = format!("{API_URL}{endpoint}");
-		let url = if endpoint == "/search/keywords" {
-			// For filtered sections, fetch without keywords but with sort.
-			format!(
-				"{}?keywords=&limit={}&offset={}&sortBy={}",
-				base, PAGE_LIMIT * 3, offset, sort_by
-			)
-		} else {
-			format!("{}?limit={}&offset={}", base, PAGE_LIMIT * 3, offset)
-		};
+		let url = format!("{}?limit={}&offset={}", base, PAGE_LIMIT * 5, offset);
 
 		let response: SeriesResponse = Request::get(&url)?.json_owned()?;
 
@@ -299,10 +266,6 @@ impl ListingProvider for KadoComi {
 			.filter(|r| {
 				match listing.id.as_str() {
 					SECTION_ORIGINAL => r.is_original.unwrap_or(false),
-					SECTION_ONGOING => r
-						.serialization_status
-						.as_deref()
-						.is_some_and(|s| s.eq_ignore_ascii_case("ongoing")),
 					SECTION_COMPLETED => r
 						.serialization_status
 						.as_deref()
@@ -328,55 +291,48 @@ impl ListingProvider for KadoComi {
 
 impl DynamicListings for KadoComi {
 	fn get_dynamic_listings(&self) -> Result<Vec<Listing>> {
-		Ok(vec![
+		Ok(Vec::from([
 			Listing {
 				id: String::from(SECTION_POPULAR),
-				name: String::from("Popular"),
+				name: String::from("人気"),
 				kind: ListingKind::List,
 				..Default::default()
 			},
 			Listing {
 				id: String::from(SECTION_LATEST),
-				name: String::from("Latest"),
+				name: String::from("新着"),
 				kind: ListingKind::List,
 				..Default::default()
 			},
 			Listing {
 				id: String::from(SECTION_ORIGINAL),
-				name: String::from("Original Works"),
-				kind: ListingKind::List,
-				..Default::default()
-			},
-			Listing {
-				id: String::from(SECTION_ONGOING),
-				name: String::from("Ongoing"),
+				name: String::from("オリジナル"),
 				kind: ListingKind::List,
 				..Default::default()
 			},
 			Listing {
 				id: String::from(SECTION_COMPLETED),
-				name: String::from("Completed"),
+				name: String::from("完結"),
 				kind: ListingKind::List,
 				..Default::default()
 			},
-		])
+		]))
 	}
 }
 
 impl Home for KadoComi {
 	fn get_home(&self) -> Result<HomeLayout> {
 		let sections: Vec<(&str, &str, &str, bool)> = vec![
-			(SECTION_POPULAR, "Popular", "Most read manga", true),
-			(SECTION_LATEST, "Latest", "New titles", false),
-			(SECTION_ORIGINAL, "Original Works", "KadoComi originals", false),
-			(SECTION_ONGOING, "Ongoing", "Currently serializing", false),
-			(SECTION_COMPLETED, "Completed", "Finished series", false),
+			(SECTION_POPULAR, "人気", "よく読まれている作品", true),
+			(SECTION_LATEST, "新着", "新しいタイトル", false),
+			(SECTION_ORIGINAL, "オリジナル", "カドコミ発オリジナル", false),
+			(SECTION_COMPLETED, "完結", "読み終えられる作品", false),
 		];
 
 		// Send layout with empty placeholders first.
 		let components: Vec<HomeComponent> = sections
 			.iter()
-			.map(|(id, name, subtitle, is_big)| {
+			.map(|(_id, name, subtitle, is_big)| {
 				HomeComponent {
 					title: Some(name.to_string()),
 					subtitle: Some(subtitle.to_string()),
@@ -395,21 +351,22 @@ impl Home for KadoComi {
 
 		// Fill each section with data.
 		for (id, name, subtitle, is_big) in sections {
-			let (endpoint, sort_by) = match id {
+			let (endpoint, _sort_by) = match id {
 				SECTION_POPULAR => ("/ranking", "popularity"),
 				SECTION_LATEST => ("/series/new", "update"),
-				SECTION_ORIGINAL => ("/search/keywords", "popularity"),
-				SECTION_ONGOING => ("/series/new", "update"),
+				SECTION_ORIGINAL => ("/ranking", "popularity"),
 				SECTION_COMPLETED => ("/ranking", "popularity"),
 				_ => continue,
 			};
 
 			let base = format!("{API_URL}{endpoint}");
-			let url = if endpoint == "/search/keywords" {
-				format!("{}?keywords=&limit=100&offset=0&sortBy={}", base, sort_by)
+			// Fetch more results for sections that need client-side filtering.
+			let fetch_limit = if id == SECTION_ORIGINAL || id == SECTION_COMPLETED {
+				300
 			} else {
-				format!("{}?limit=100&offset=0", base)
+				100
 			};
+			let url = format!("{}?limit={}&offset=0", base, fetch_limit);
 
 			match Request::get(&url)?.send() {
 				Ok(response) => {
@@ -424,10 +381,6 @@ impl Home for KadoComi {
 						.filter(|r| {
 							match id {
 								SECTION_ORIGINAL => r.is_original.unwrap_or(false),
-								SECTION_ONGOING => r
-									.serialization_status
-									.as_deref()
-									.is_some_and(|s| s.eq_ignore_ascii_case("ongoing")),
 								SECTION_COMPLETED => r
 									.serialization_status
 									.as_deref()
@@ -441,24 +394,17 @@ impl Home for KadoComi {
 					// Take up to 21 items per section.
 					mangas.truncate(21);
 
-					let listing = Some(Listing {
-						id: id.to_string(),
-						name: name.to_string(),
-						kind: ListingKind::Default,
-						..Default::default()
-					});
-
 					let value = if is_big {
 						HomeComponentValue::BigScroller {
 							entries: mangas,
 							auto_scroll_interval: Some(8.0),
 						}
 					} else {
-						// Convert Manga to Link for Scroller.
+						// Convert Manga to Link for Scroller (no listing link — just sections).
 						let links: Vec<Link> = mangas.into_iter().map(Link::from).collect();
 						HomeComponentValue::Scroller {
 							entries: links,
-							listing,
+							listing: None,
 						}
 					};
 
@@ -480,12 +426,11 @@ impl DynamicSettings for KadoComi {
 	fn get_dynamic_settings(&self) -> Result<Vec<Setting>> {
 		let hide_locked = defaults_get::<bool>(HIDE_LOCKED_PREF_KEY).unwrap_or(false);
 		let hide_nsfw = defaults_get::<bool>("hide_nsfw").unwrap_or(false);
-		let show_tags = defaults_get::<bool>("show_tags_in_manga_page").unwrap_or(true);
 
 		let mut settings: Vec<Setting> = vec![
 			ToggleSetting {
 				key: HIDE_LOCKED_PREF_KEY.into(),
-				title: "Hide Unavailable Chapters".into(),
+				title: "非公開チャプターを非表示".into(),
 				notification: Some("settings".into()),
 				refreshes: Some(vec!["settings".into()]),
 				default: hide_locked,
@@ -494,19 +439,10 @@ impl DynamicSettings for KadoComi {
 			.into(),
 			ToggleSetting {
 				key: "hide_nsfw".into(),
-				title: "Hide NSFW Content".into(),
+				title: "NSFW コンテンツを非表示".into(),
 				notification: Some("settings".into()),
 				refreshes: Some(vec!["settings".into(), "listings".into()]),
 				default: hide_nsfw,
-				..Default::default()
-			}
-			.into(),
-			ToggleSetting {
-				key: "show_tags_in_manga_page".into(),
-				title: "Show Tags in Manga Page".into(),
-				notification: Some("settings".into()),
-				refreshes: Some(vec!["settings".into()]),
-				default: show_tags,
 				..Default::default()
 			}
 			.into(),
@@ -516,7 +452,7 @@ impl DynamicSettings for KadoComi {
 			settings.push(
 				ToggleSetting {
 					key: "hide_locked_info".into(),
-					title: "Locked chapters are hidden from the chapter list.".into(),
+					title: "ロック済みチャプターはチャプター一覧から非表示になります。".into(),
 					..Default::default()
 				}
 				.into(),

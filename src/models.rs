@@ -1,8 +1,7 @@
-use crate::settings::show_tags_in_manga_page;
 use crate::{BASE_URL, helpers::parse_date};
 use aidoku::{
 	Chapter, ContentRating, Manga, MangaStatus, Viewer,
-	alloc::{String, Vec},
+	alloc::{String, Vec, string::ToString},
 	prelude::*,
 };
 use serde::{Deserialize, Deserializer, de, de::Error};
@@ -46,12 +45,51 @@ pub struct SeriesResult {
 
 impl SeriesResult {
 	pub fn to_manga(&self, key: &str) -> Manga {
+		let description = self.catch_copy.clone();
+		let authors: Option<Vec<String>> = self
+			.authors
+			.as_ref()
+			.map(|a| {
+				a.iter()
+					.filter(|a| crate::AUTHOR_ROLES.contains(&a.role.as_str()))
+					.map(|a| a.name.clone())
+					.collect::<Vec<_>>()
+			})
+			.filter(|v| !v.is_empty());
+		let artists: Option<Vec<String>> = self
+			.authors
+			.as_ref()
+			.map(|a| {
+				a.iter()
+					.filter(|a| crate::ARTIST_ROLES.contains(&a.role.as_str()))
+					.map(|a| a.name.clone())
+					.collect::<Vec<_>>()
+			})
+			.filter(|v| !v.is_empty());
+		let mut tags = Vec::new();
+		if let Some(label_names) = &self.internal.as_ref().and_then(|i| i.label_names.as_deref()) {
+			tags.extend(label_names.iter().cloned());
+		}
+		if let Some(label_name) = &self.label_info.as_ref().and_then(|l| l.name.as_deref()) {
+			tags.push(label_name.to_string());
+		}
+		let tags = if tags.is_empty() { None } else { Some(tags) };
+		let status = match self.serialization_status.as_deref().unwrap_or("").to_lowercase().as_str() {
+			"ongoing" => MangaStatus::Ongoing,
+			"finished" => MangaStatus::Completed,
+			_ => MangaStatus::Unknown,
+		};
 		Manga {
 			key: String::from(key),
 			title: self.title.clone(),
 			cover: self.book_cover.clone().or(self.original_thumbnail.clone()),
-			url: Some(format!("{BASE_URL}/detail/{}", self.code)),
+			description,
+			authors,
+			artists,
+			tags,
+			status,
 			viewer: Viewer::RightToLeft,
+			url: Some(format!("{BASE_URL}/detail/{}", self.code)),
 			..Default::default()
 		}
 	}
@@ -140,15 +178,6 @@ impl Work {
 		}
 		if let Some(ts) = &self.tags {
 			tags.extend(ts.iter().map(|t| t.name.clone()));
-		}
-		if show_tags_in_manga_page() {
-			if let Some(labels) = &self.labels {
-				for label in labels {
-					if let Some(name) = &label.name {
-						tags.push(format!("Label: {name}"));
-					}
-				}
-			}
 		}
 		let tags = if tags.is_empty() { None } else { Some(tags) };
 		let status = match self.serialization_status.as_deref().unwrap_or("").to_lowercase().as_str() {
