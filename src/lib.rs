@@ -18,7 +18,7 @@ use aidoku::{
 	},
 	prelude::*,
 	Chapter, DeepLinkResult, DeepLinkHandler, DynamicFilters, DynamicSettings, Filter, FilterValue,
-	Home, HomeComponent, HomeComponentValue, HomeLayout, HomePartialResult, Link, Manga,
+	Home, HomeComponent, HomeComponentValue, HomeLayout, HomePartialResult, Link, LinkValue, Manga,
 	MangaPageResult, MangaStatus, NotificationHandler, Page, PageContent, Result, Setting, Source,
 	ToggleSetting, UpdateStrategy,
 };
@@ -257,6 +257,14 @@ impl DynamicFilters for KadoComi {
 	}
 }
 
+/// Enrich a SeriesResult manga with full details from the details API.
+/// Returns full description (summary) and real genre tags (genre/subGenre/tags).
+fn enrich_manga(series: &SeriesResult, key: &str) -> Result<Manga> {
+	let url = format!("{API_URL}/contents/details/work?workCode={}", series.code);
+	let response: DetailsResponse = Request::get(&url)?.json_owned()?;
+	Ok(response.work.to_manga(key))
+}
+
 impl Home for KadoComi {
 	fn get_home(&self) -> Result<HomeLayout> {
 		let sections: Vec<(&str, &str, &str, &str, bool)> = vec![
@@ -325,21 +333,39 @@ impl Home for KadoComi {
 						Err(_) => continue,
 					};
 
-					let mangas: Vec<Manga> = data
-						.result
-						.into_iter()
-						.filter(should_include)
-						.map(|r| r.to_manga(&format!("/detail/{}", r.code)))
-						.take(21)
-						.collect();
+					// Enrich each manga with full details (summary description + genre tags)
+					let mut enriched_mangas: Vec<Manga> = Vec::new();
+					for r in data.result.into_iter().filter(should_include).take(21) {
+						let key = format!("/detail/{}", r.code);
+						let manga = match enrich_manga(&r, &key) {
+							Ok(m) => m,
+							Err(_) => r.to_manga(&key),
+						};
+						enriched_mangas.push(manga);
+					}
 
 					let value = if is_big {
 						HomeComponentValue::BigScroller {
-							entries: mangas,
+							entries: enriched_mangas,
 							auto_scroll_interval: Some(8.0),
 						}
 					} else {
-						let links: Vec<Link> = mangas.into_iter().map(Link::from).collect();
+						// For Scroller sections, hide author names:
+						// - subtitle = description (not authors)
+						// - clear authors from inner Manga
+						let links: Vec<Link> = enriched_mangas
+							.into_iter()
+							.map(|m| Link {
+								title: m.title.clone(),
+								subtitle: m.description.clone(),
+								image_url: m.cover.clone(),
+								value: Some(LinkValue::Manga(Manga {
+									authors: None,
+									..m
+								})),
+								..Default::default()
+							})
+							.collect();
 						HomeComponentValue::Scroller {
 							entries: links,
 							listing: None,
