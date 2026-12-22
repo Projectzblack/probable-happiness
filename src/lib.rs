@@ -94,7 +94,7 @@ impl Source for KadoComi {
 		let offset = (page - 1) * PAGE_LIMIT;
 		let query_str = query.as_deref().unwrap_or("");
 		// Fetch enough results for client-side filtering.
-		let fetch_limit = 200;
+		let fetch_limit = 100;
 		let url = format!(
 			"{}/search/keywords?keywords={}&limit={}&offset={}&sortBy={}",
 			API_URL,
