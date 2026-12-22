@@ -350,14 +350,14 @@ impl Home for KadoComi {
 							auto_scroll_interval: Some(8.0),
 						}
 					} else {
-						// For Scroller sections, hide author names:
-						// - subtitle = description (not authors)
+						// For Scroller sections, hide author names and description:
+						// - subtitle = None (clean entries, no text under title)
 						// - clear authors from inner Manga
 						let links: Vec<Link> = enriched_mangas
 							.into_iter()
 							.map(|m| Link {
 								title: m.title.clone(),
-								subtitle: m.description.clone(),
+								subtitle: None,
 								image_url: m.cover.clone(),
 								value: Some(LinkValue::Manga(Manga {
 									authors: None,
