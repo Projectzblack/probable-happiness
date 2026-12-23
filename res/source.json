@@ -2,7 +2,7 @@
 	"info": {
 		"id": "ja.kadocomi",
 		"name": "KadoComi",
-		"version": 10,
+		"version": 11,
 		"url": "https://comic-walker.com",
 		"urls": ["https://comic-walker.com"],
 		"minAppVersion": "0.8",

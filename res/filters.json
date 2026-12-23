@@ -6,8 +6,7 @@
 		"canAscend": false,
 		"options": [
 			"人気順",
-			"更新順",
-			"関連順"
+			"更新順"
 		],
 		"default": {
 			"index": 0,
