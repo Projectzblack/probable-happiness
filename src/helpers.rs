@@ -1,19 +1,7 @@
-use crate::BASE_URL;
 use aidoku::{
     alloc::{string::String, vec::Vec},
-    imports::net::Request,
     prelude::*,
 };
-use serde::de::DeserializeOwned;
-
-pub fn get_json_data<T>(url: &str) -> aidoku::Result<T>
-where
-    T: DeserializeOwned,
-{
-    let request = Request::get(url)?;
-    let response = request.send()?;
-    response.get_json_owned::<T>()
-}
 
 /// Percent-encode a string for use in a URL query value.
 pub fn percent_encode(s: &str) -> String {
@@ -40,7 +28,7 @@ pub fn parse_date(s: &str) -> Option<i64> {
     }
     let year: i64 = parts[0].parse().ok()?;
     let month: i64 = parts[1].parse().ok()?;
-    let day_part = parts[2].splitn(2, 'T').next()?;
+    let day_part = parts[2].split('T').next()?;
     let day: i64 = day_part.parse().ok()?;
     // Days-from-civil algorithm (Howard Hinnant).
     let y = if month <= 2 { year - 1 } else { year };
@@ -79,12 +67,4 @@ pub fn xor_decrypt(data: &[u8], drm_hash: &str) -> Vec<u8> {
         .enumerate()
         .map(|(i, b)| b ^ key[i % key.len()])
         .collect()
-}
-
-pub fn base_url_join(uri: &str) -> String {
-    if uri.starts_with("/") {
-        format!("{BASE_URL}{uri}")
-    } else {
-        format!("{BASE_URL}/{uri}")
-    }
 }
