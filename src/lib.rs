@@ -9,10 +9,10 @@ mod test;
 
 use crate::{helpers::*, models::*, settings::*};
 use aidoku::{
-    Chapter, DeepLinkHandler, DeepLinkResult, DynamicFilters, DynamicSettings, Filter, FilterValue,
-    Home, HomeComponent, HomeComponentValue, HomeLayout, HomePartialResult, Link, LinkValue, Manga,
-    MangaPageResult, MangaStatus, NotificationHandler, Page, PageContent, Result, Setting, Source,
-    ToggleSetting, UpdateStrategy,
+    Chapter, DeepLinkHandler, DeepLinkResult, DynamicSettings, FilterValue, Home, HomeComponent,
+    HomeComponentValue, HomeLayout, HomePartialResult, Link, LinkValue, Manga, MangaPageResult,
+    MangaStatus, NotificationHandler, Page, PageContent, Result, Setting, Source, ToggleSetting,
+    UpdateStrategy,
     alloc::{boxed::Box, format, string::String, string::ToString, vec, vec::Vec},
     imports::{canvas::ImageRef, defaults::defaults_get, net::Request, std::send_partial_result},
     prelude::*,
@@ -210,53 +210,6 @@ impl Source for KadoComi {
             });
         }
         Ok(pages)
-    }
-}
-
-impl DynamicFilters for KadoComi {
-    fn get_dynamic_filters(&self) -> Result<Vec<Filter>> {
-        Ok(Vec::from([
-            Filter::note("Search and filters are applied together"),
-            Filter::from(aidoku::SortFilter {
-                id: "sort".into(),
-                title: Some("Sort by".into()),
-                can_ascend: false,
-                options: Vec::from(["人気順".into(), "更新順".into(), "関連順".into()]),
-                default: Some(aidoku::SortFilterDefault {
-                    index: 0,
-                    ascending: false,
-                }),
-                ..Default::default()
-            }),
-            Filter::from(aidoku::SelectFilter {
-                id: "status".into(),
-                title: Some("Status".into()),
-                is_genre: false,
-                uses_tag_style: false,
-                options: Vec::from(["Any".into(), "Ongoing".into(), "Completed".into()]),
-                ids: Some(Vec::from([
-                    "any".into(),
-                    "ongoing".into(),
-                    "finished".into(),
-                ])),
-                default: Some("any".into()),
-                ..Default::default()
-            }),
-            Filter::from(aidoku::SelectFilter {
-                id: "original".into(),
-                title: Some("Original".into()),
-                is_genre: false,
-                uses_tag_style: false,
-                options: Vec::from(["Any".into(), "Original Works".into(), "Adaptations".into()]),
-                ids: Some(Vec::from([
-                    "any".into(),
-                    "original".into(),
-                    "adaptation".into(),
-                ])),
-                default: Some("any".into()),
-                ..Default::default()
-            }),
-        ]))
     }
 }
 
@@ -482,7 +435,6 @@ impl NotificationHandler for KadoComi {
 register_source!(
     KadoComi,
     Home,
-    DynamicFilters,
     DynamicSettings,
     DeepLinkHandler,
     NotificationHandler
